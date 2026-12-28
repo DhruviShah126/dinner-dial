@@ -4,7 +4,16 @@ Personal vegetarian dinner finder: search by protein, cuisine, time or what's in
 
 ## Status
 
-Planning done; building in phases (see pull requests).
+Phase 0: installable shell, Worker API with sign-in, database schema. See [docs/SETUP.md](docs/SETUP.md) to deploy it.
+
+## Develop
+
+```sh
+npm install
+npm test           # Worker and auth tests
+npm run typecheck
+npm run preview    # build + run app and API locally at http://localhost:8787
+```
 
 ## Stack
 

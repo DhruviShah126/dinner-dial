@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dinner-dial",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // The Worker only runs for API routes; everything else is served as static files for free.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dinner-dial",
+      // Fill in after running `npx wrangler d1 create dinner-dial` (see docs/SETUP.md).
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Your Zero Trust team domain, e.g. "yourteam.cloudflareaccess.com" (see docs/SETUP.md).
+    "ACCESS_TEAM_DOMAIN": "",
+    // The Application Audience (AUD) tag of the Access application.
+    "ACCESS_AUD": "",
+    "ENVIRONMENT": "production"
+  }
+  // Secrets (never in this file): SPOONACULAR_API_KEY, GEMINI_API_KEY, USDA_API_KEY
+  // Set with: npx wrangler secret put SPOONACULAR_API_KEY
+}
