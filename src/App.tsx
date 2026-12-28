@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type Health, type Me } from './api';
+import { Logo } from './Logo';
 
 // Phase 0 shell: proves the app installs, the Worker answers and sign-in works.
 // The real screens are built in Phase 1 from the approved mockups.
@@ -29,7 +30,10 @@ export default function App() {
     <main className="app">
       <header className="top">
         <span className="brand">
-          Dinner <span className="accent">Dial</span>
+          <Logo size={30} />
+          <span>
+            Dinner <span className="brand-accent">Dial</span>
+          </span>
         </span>
         <span className="status" role="status">
           {error ? 'Offline or signed out' : me ? me.email : 'Connecting…'}

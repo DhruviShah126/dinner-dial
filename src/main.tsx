@@ -1,10 +1,17 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/plus-jakarta-sans';
 import App from './App';
 import './styles.css';
 
-registerSW({ immediate: true });
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // The app still works online without it.
+    });
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
