@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local `wrangler dev`. .dev.vars is git-ignored.
+ENVIRONMENT=development
+# Leave ACCESS_* empty locally; sign-in is skipped only when ENVIRONMENT=development.
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+SPOONACULAR_API_KEY=
+GEMINI_API_KEY=
+USDA_API_KEY=

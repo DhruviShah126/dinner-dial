@@ -1,0 +1,30 @@
+// Copy to wrangler.jsonc (git-ignored) and fill in your database_id.
+// The repo is public, so account-specific values never go in a committed file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dinner-dial",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // The Worker only runs for API routes; everything else is served as static files for free.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dinner-dial",
+      // From `npx wrangler d1 create dinner-dial` (see docs/SETUP.md).
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production"
+  }
+  // Set as Worker secrets, never in this file (see docs/SETUP.md):
+  //   ACCESS_TEAM_DOMAIN, ACCESS_AUD, SPOONACULAR_API_KEY, GEMINI_API_KEY, USDA_API_KEY
+}

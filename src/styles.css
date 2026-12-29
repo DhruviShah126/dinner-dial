@@ -1,0 +1,93 @@
+/* Saffron scheme: light and dark, from the approved mockups. */
+:root {
+  color-scheme: light dark;
+  --ground: #fffbf5;
+  --ink: #2a1e12;
+  --primary: #b45309;
+  --on-primary: #ffffff;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --tint: #fdebd3;
+  --tint-ink: #7c3a06;
+  --card: #faf1e4;
+  --muted: #6b5a48;
+  --line: #e8d9c4;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Plus Jakarta Sans Variable', var(--font-body);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #17120c;
+    --ink: #f5eee4;
+    --primary: #f2a541;
+    --on-primary: #2a1703;
+    --accent: #4fc9ba;
+    --on-accent: #062421;
+    --tint: #3a2812;
+    --tint-ink: #fbd39a;
+    --card: #221b13;
+    --muted: #b5a693;
+    --line: #45382a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--ground);
+}
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: -0.3px; }
+.brand-accent { color: var(--primary); }
+.status {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--card);
+  padding: 6px 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+
+h1 { margin: 4px 0 0; font-family: var(--font-head); font-size: 30px; line-height: 1.15; letter-spacing: -0.5px; }
+h2 { margin: 0 0 8px; font-family: var(--font-head); font-size: 15px; }
+
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mode {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--ground);
+  border-radius: 16px;
+  padding: 14px;
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: inherit;
+  color: inherit;
+}
+.mode:disabled { opacity: 0.8; }
+.mode-name { font-weight: 600; font-size: 15px; }
+.mode-hint { font-size: 12px; color: var(--muted); }
+
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+
+.checks { background: var(--tint); color: var(--ink); border-radius: 16px; padding: 14px; font-size: 14px; }
+.checks h2 { color: var(--tint-ink); }
+.checks ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
