@@ -91,3 +91,16 @@ h2 { margin: 0 0 8px; font-family: var(--font-head); font-size: 15px; }
 .checks { background: var(--tint); color: var(--ink); border-radius: 16px; padding: 14px; font-size: 14px; }
 .checks h2 { color: var(--tint-ink); }
 .checks ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+.setup-text { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+.setup-cmd {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  overflow-x: auto;
+}
+.setup-value { margin: 0 0 12px; font-size: 13px; }
+.setup-value code { word-break: break-all; user-select: all; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Health, type Me } from './api';
+import { api, ApiError, type Health, type Me, type SetupHint } from './api';
 import { Logo } from './Logo';
 
 // Phase 0 shell: proves the app installs, the Worker answers and sign-in works.
@@ -16,6 +16,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [setup, setSetup] = useState<SetupHint | null>(null);
 
   useEffect(() => {
     Promise.all([api.me(), api.health()])
@@ -23,7 +24,10 @@ export default function App() {
         setMe(m);
         setHealth(h);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : String(e));
+        if (e instanceof ApiError && e.setup) setSetup(e.setup);
+      });
   }, []);
 
   return (
@@ -36,7 +40,7 @@ export default function App() {
           </span>
         </span>
         <span className="status" role="status">
-          {error ? 'Offline or signed out' : me ? me.email : 'Connecting…'}
+          {error ? 'Setup needed' : me ? me.email : 'Connecting…'}
         </span>
       </header>
 
@@ -52,12 +56,31 @@ export default function App() {
       </div>
       <p className="note">Search arrives in Phase 1.</p>
 
+      {setup && (
+        <section className="checks" aria-label="Finish sign-in setup">
+          <h2>One step left: store these two values</h2>
+          <p className="setup-text">
+            Sign-in works, but the app needs your Access identifiers. In your dinner-dial folder, run each command and
+            paste the value when asked:
+          </p>
+          <pre className="setup-cmd">npx wrangler secret put ACCESS_TEAM_DOMAIN</pre>
+          <p className="setup-value">
+            Value: <code>{setup.ACCESS_TEAM_DOMAIN}</code>
+          </p>
+          <pre className="setup-cmd">npx wrangler secret put ACCESS_AUD</pre>
+          <p className="setup-value">
+            Value: <code>{setup.ACCESS_AUD}</code>
+          </p>
+          <p className="setup-text">Then reload this page.</p>
+        </section>
+      )}
+
       <section className="checks" aria-label="Setup checks">
         <h2>Setup checks</h2>
         <ul>
-          <li>API: {error ? `not reachable (${error})` : health ? 'reachable' : 'checking…'}</li>
+          <li>API: {error ? `not ready (${error})` : health ? 'reachable' : 'checking…'}</li>
           <li>Database: {health ? health.db : '…'}</li>
-          <li>Signed in as: {me ? me.email : '…'}</li>
+          <li>Signed in as: {me ? `${me.email} (via ${me.via})` : '…'}</li>
         </ul>
       </section>
     </main>
