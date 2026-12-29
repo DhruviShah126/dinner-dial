@@ -4,7 +4,7 @@
   "description": "Vegetarian dinner finder and recipe box",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#FFFBF5",
   "theme_color": "#FFFBF5",
   "icons": [
