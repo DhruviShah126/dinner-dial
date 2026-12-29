@@ -75,14 +75,17 @@ export default function App() {
         </section>
       )}
 
-      <section className="checks" aria-label="Setup checks">
-        <h2>Setup checks</h2>
-        <ul>
-          <li>API: {error ? `not ready (${error})` : health ? 'reachable' : 'checking…'}</li>
-          <li>Database: {health ? health.db : '…'}</li>
-          <li>Signed in as: {me ? `${me.email} (via ${me.via})` : '…'}</li>
-        </ul>
-      </section>
+      {/* Shown only when something needs attention; hidden once everything works. */}
+      {(error || (health && health.db !== 'ok')) && (
+        <section className="checks" aria-label="Setup checks">
+          <h2>Setup checks</h2>
+          <ul>
+            <li>API: {error ? `not ready (${error})` : 'reachable'}</li>
+            <li>Database: {health ? health.db : '…'}</li>
+            <li>Signed in as: {me ? `${me.email} (via ${me.via})` : '…'}</li>
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

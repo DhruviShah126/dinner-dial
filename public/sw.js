@@ -1,6 +1,6 @@
 // Dinner Dial service worker: makes the app open offline.
 // API data is cached by the app itself (IndexedDB), never here.
-const CACHE = 'dinner-dial-shell-v1';
+const CACHE = 'dinner-dial-shell-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
