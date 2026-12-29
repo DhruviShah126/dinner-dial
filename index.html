@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#17120C" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Vegetarian dinner finder and recipe box" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- use-credentials: the manifest sits behind Cloudflare Access, so Chrome must send the sign-in cookie to fetch it -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Dinner Dial</title>
