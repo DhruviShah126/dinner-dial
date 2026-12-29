@@ -27,7 +27,7 @@ describe('API', () => {
   it('returns the signed-in email', async () => {
     const res = await handleApi(get('/api/me'), devEnv(okDb));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ email: 'dev@localhost' });
+    expect(await res.json()).toEqual({ email: 'dev@localhost', via: 'development' });
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
@@ -51,8 +51,16 @@ describe('API', () => {
     expect(res.status).toBe(500);
   });
 
+  it('uses ctx.access when Cloudflare provides it', async () => {
+    const env = { ...devEnv(okDb), ENVIRONMENT: 'production' };
+    const ctx = { access: { aud: 'x', getIdentity: async () => ({ email: 'me@example.com' }) } };
+    const res = await handleApi(get('/api/me'), env, ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ email: 'me@example.com', via: 'ctx.access' });
+  });
+
   it('hands non-API paths to static assets', async () => {
-    const res = await worker.fetch(get('/') as Parameters<typeof worker.fetch>[0], devEnv(okDb));
+    const res = await worker.fetch(get('/') as Parameters<typeof worker.fetch>[0], devEnv(okDb), {} as ExecutionContext);
     expect(await res.text()).toBe('static file');
   });
 });
