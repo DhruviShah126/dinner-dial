@@ -1,61 +1,40 @@
-import { useEffect, useState } from 'react';
-import { api, ApiError, type Health, type Me, type SetupHint } from './api';
-import { Logo } from './Logo';
-
-// Phase 0 shell: proves the app installs, the Worker answers and sign-in works.
-// The real screens are built in Phase 1 from the approved mockups.
-
-const MODES = [
-  { name: 'Healthy', hint: 'Protein and calorie goals' },
-  { name: 'Cuisine', hint: 'Indian, Thai, Mexican…' },
-  { name: 'Quick', hint: 'Under 30 min' },
-  { name: 'Use my fridge', hint: 'What you have on hand' },
-];
+import { useCallback, useEffect, useState } from 'react';
+import type { Quota } from '../shared/types';
+import { api, ApiError, type Health, type SetupHint } from './api';
+import { useRoute } from './router';
+import { Home } from './screens/Home';
+import { Recipe } from './screens/Recipe';
+import { Results } from './screens/Results';
 
 export default function App() {
-  const [me, setMe] = useState<Me | null>(null);
+  const route = useRoute();
+  const [quota, setQuota] = useState<Quota | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [setup, setSetup] = useState<SetupHint | null>(null);
 
   useEffect(() => {
-    Promise.all([api.me(), api.health()])
-      .then(([m, h]) => {
-        setMe(m);
+    Promise.all([api.me(), api.health(), api.quota()])
+      .then(([, h, q]) => {
         setHealth(h);
+        setQuota(q.quota);
       })
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : String(e));
-        if (e instanceof ApiError && e.setup) setSetup(e.setup);
+        if (e instanceof ApiError && e.body.setup) setSetup(e.body.setup);
       });
   }, []);
 
+  const onQuota = useCallback((q: Quota | null) => setQuota(q), []);
+
+  if (route.name === 'results') return <Results query={route.query} onQuota={onQuota} />;
+  if (route.name === 'recipe') return <Recipe id={route.id} onQuota={onQuota} />;
+
+  const missingKey = health?.keys && !health.keys.spoonacular;
+  const needsAttention = error || (health && health.db !== 'ok') || missingKey;
+
   return (
-    <main className="app">
-      <header className="top">
-        <span className="brand">
-          <Logo size={30} />
-          <span>
-            Dinner <span className="brand-accent">Dial</span>
-          </span>
-        </span>
-        <span className="status" role="status">
-          {error ? 'Setup needed' : me ? me.email : 'Connecting…'}
-        </span>
-      </header>
-
-      <h1>What kind of dinner tonight?</h1>
-
-      <div className="modes">
-        {MODES.map((m) => (
-          <button key={m.name} className="mode" disabled>
-            <span className="mode-name">{m.name}</span>
-            <span className="mode-hint">{m.hint}</span>
-          </button>
-        ))}
-      </div>
-      <p className="note">Search arrives in Phase 1.</p>
-
+    <Home quota={quota}>
       {setup && (
         <section className="checks" aria-label="Finish sign-in setup">
           <h2>One step left: store these two values</h2>
@@ -76,16 +55,16 @@ export default function App() {
       )}
 
       {/* Shown only when something needs attention; hidden once everything works. */}
-      {(error || (health && health.db !== 'ok')) && (
+      {needsAttention && (
         <section className="checks" aria-label="Setup checks">
           <h2>Setup checks</h2>
           <ul>
             <li>API: {error ? `not ready (${error})` : 'reachable'}</li>
             <li>Database: {health ? health.db : '…'}</li>
-            <li>Signed in as: {me ? `${me.email} (via ${me.via})` : '…'}</li>
+            {health?.keys && <li>Spoonacular key: {health.keys.spoonacular ? 'set' : 'missing (npx wrangler secret put SPOONACULAR_API_KEY)'}</li>}
           </ul>
         </section>
       )}
-    </main>
+    </Home>
   );
 }
