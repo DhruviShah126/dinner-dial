@@ -4,6 +4,9 @@ import { nonVegTerm } from './veg';
 
 const BASE = 'https://api.spoonacular.com';
 const RESULTS_PER_SEARCH = 10;
+// Spoonacular's "main course" tag is too sparse to filter on (vegetarian Thai
+// has none), so search everything and drop only what's clearly not dinner.
+const NOT_DINNER = new Set(['dessert', 'beverage', 'drink', 'sauce', 'condiment', 'dip', 'spread']);
 
 export class SpoonacularError extends Error {
   constructor(
@@ -29,6 +32,7 @@ type RawSearchResult = {
   sourceName?: string;
   sourceUrl?: string;
   vegetarian?: boolean;
+  dishTypes?: string[];
   nutrition?: { nutrients?: Nutrient[]; ingredients?: { name?: string }[] };
   usedIngredients?: { name?: string }[];
   missedIngredients?: { name?: string }[];
@@ -92,7 +96,6 @@ async function call<T>(fetchFn: Fetch, path: string, query: URLSearchParams, api
 export function searchQuery(params: SearchParams): URLSearchParams {
   const q = new URLSearchParams({
     diet: 'vegetarian',
-    type: 'main course',
     instructionsRequired: 'true',
     addRecipeInformation: 'true',
     addRecipeNutrition: 'true',
@@ -124,6 +127,7 @@ export async function searchRecipes(
   const results: RecipeCard[] = [];
   for (const r of data.results ?? []) {
     if (r.vegetarian === false) continue;
+    if (r.dishTypes?.some((t) => NOT_DINNER.has(t))) continue;
     const texts = [r.title ?? '', ...names(r.nutrition?.ingredients), ...names(r.usedIngredients), ...names(r.missedIngredients)];
     if (nonVegTerm(texts.join('\n'))) continue;
     results.push({

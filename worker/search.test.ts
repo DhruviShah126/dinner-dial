@@ -47,6 +47,7 @@ const veggie = {
 };
 const sneakyFish = { ...veggie, id: 2, title: 'Pad thai', nutrition: { ...veggie.nutrition, ingredients: [{ name: 'fish sauce' }] } };
 const markedMeat = { ...veggie, id: 3, title: 'Something', vegetarian: false };
+const dessert = { ...veggie, id: 4, title: 'Mango sticky rice', dishTypes: ['dessert'] };
 
 function deps(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>): Deps & { fetchMock: ReturnType<typeof vi.fn> } {
   const fetchMock = vi.fn(fetchImpl);
@@ -85,10 +86,10 @@ describe('parseSearchParams', () => {
 });
 
 describe('searchQuery', () => {
-  it('always asks Spoonacular for vegetarian main courses and never includes the key', () => {
+  it('always asks Spoonacular for vegetarian recipes and never includes the key', () => {
     const q = searchQuery({ q: 'curry' });
     expect(q.get('diet')).toBe('vegetarian');
-    expect(q.get('type')).toBe('main course');
+    expect(q.has('type')).toBe(false);
     expect([...q.keys()]).not.toContain('apiKey');
   });
 
@@ -121,8 +122,8 @@ describe('nonVegTerm', () => {
 });
 
 describe('/api/search', () => {
-  it('returns slim vegetarian cards, hides non-veg results, and records the quota', async () => {
-    const d = deps(async () => spoonResponse({ results: [veggie, sneakyFish, markedMeat] }));
+  it('returns slim vegetarian cards, hides non-veg and non-dinner results, and records the quota', async () => {
+    const d = deps(async () => spoonResponse({ results: [veggie, sneakyFish, markedMeat, dessert] }));
     const res = await handleApi(get('/api/search?q=noodles'), env(), undefined, d);
     const data = await body(res);
     expect(res.status).toBe(200);
