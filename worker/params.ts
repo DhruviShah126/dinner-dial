@@ -87,5 +87,5 @@ export function cacheKeyFor(params: SearchParams): string {
   if (params.minProtein !== undefined) parts.push(`p=${params.minProtein}`);
   if (params.maxCalories !== undefined) parts.push(`k=${params.maxCalories}`);
   if (params.ingredients?.length) parts.push(`i=${params.ingredients.join('|')}`);
-  return `spoon:search:v1:${parts.join('&')}`;
+  return `spoon:search:v2:${parts.join('&')}`;
 }
