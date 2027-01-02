@@ -89,11 +89,6 @@ export function Results({ query, onQuota }: Props) {
 
       {state.kind === 'ok' && (
         <>
-          {state.data.hidden > 0 && (
-            <p className="note">
-              {state.data.hidden} hidden by the vegetarian check{state.data.cached ? ' · from the last hour' : ''}
-            </p>
-          )}
           {state.data.results.length === 0 ? (
             <div className="notice">
               <p>No vegetarian dinners matched. Try removing a filter.</p>
