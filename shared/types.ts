@@ -25,10 +25,6 @@ export type RecipeCard = {
 
 export type SearchResponse = {
   results: RecipeCard[];
-  totalResults: number;
-  /** Results removed by the extra vegetarian check. */
-  hidden: number;
-  cached: boolean;
   quota: Quota | null;
 };
 
@@ -50,7 +46,6 @@ export type RecipeDetail = {
   credits: string | null;
   /** Set when the extra vegetarian check found something. */
   nonVegTerm: string | null;
-  cached: boolean;
   quota: Quota | null;
 };
 

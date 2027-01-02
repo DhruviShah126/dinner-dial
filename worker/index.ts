@@ -70,60 +70,52 @@ function spoonFailure(e: unknown): Response {
   return fail(502, { error: 'Recipe search is unavailable right now', code: 'upstream' });
 }
 
-async function handleSearch(url: URL, env: Env, deps: Deps): Promise<Response> {
-  const parsed = parseSearchParams(url);
-  if (!parsed.ok) return fail(400, { error: parsed.error, code: 'bad_request' });
-  const key = cacheKeyFor(parsed.params);
-
+/**
+ * Serves a Spoonacular answer from the 1-hour cache, or fetches it once
+ * (merging identical requests in flight) and caches it.
+ */
+async function fromSpoonacular<T extends object>(
+  key: string,
+  env: Env,
+  deps: Deps,
+  load: (apiKey: string) => Promise<{ value: T; quota: Quota | null }>,
+): Promise<Response> {
   const hit = await deps.cache.get(key);
-  if (hit) {
-    const body = JSON.parse(hit) as Omit<SearchResponse, 'cached' | 'quota'>;
-    return json({ ...body, cached: true, quota: await readQuota(deps.cache) } satisfies SearchResponse);
-  }
+  if (hit) return json({ ...(JSON.parse(hit) as T), quota: await readQuota(deps.cache) });
 
-  if (!env.SPOONACULAR_API_KEY) return fail(503, { error: 'SPOONACULAR_API_KEY is not set', code: 'not_configured' });
   const apiKey = env.SPOONACULAR_API_KEY;
+  if (!apiKey) return fail(503, { error: 'SPOONACULAR_API_KEY is not set', code: 'not_configured' });
 
   try {
-    const result = await dedupe(key, async () => {
-      const r = await searchRecipes(parsed.params, apiKey, deps.fetch);
-      const stored = { results: r.results, totalResults: r.totalResults, hidden: r.hidden };
-      await deps.cache.set(key, 'spoonacular', JSON.stringify(stored), SPOON_TTL_SECONDS);
+    const { value, quota } = await dedupe(key, async () => {
+      const r = await load(apiKey);
+      await deps.cache.set(key, 'spoonacular', JSON.stringify(r.value), SPOON_TTL_SECONDS);
       await saveQuota(deps.cache, r.quota);
-      return { ...stored, quota: r.quota };
+      return r;
     });
-    return json({ ...result, cached: false } satisfies SearchResponse);
+    return json({ ...value, quota });
   } catch (e) {
     if (e instanceof SpoonacularError) await saveQuota(deps.cache, e.quota);
     return spoonFailure(e);
   }
 }
 
-async function handleRecipe(idRaw: string, env: Env, deps: Deps): Promise<Response> {
+function handleSearch(url: URL, env: Env, deps: Deps): Promise<Response> | Response {
+  const parsed = parseSearchParams(url);
+  if (!parsed.ok) return fail(400, { error: parsed.error, code: 'bad_request' });
+  return fromSpoonacular<Omit<SearchResponse, 'quota'>>(cacheKeyFor(parsed.params), env, deps, async (apiKey) => {
+    const r = await searchRecipes(parsed.params, apiKey, deps.fetch);
+    return { value: { results: r.results }, quota: r.quota };
+  });
+}
+
+function handleRecipe(idRaw: string, env: Env, deps: Deps): Promise<Response> | Response {
   if (!/^\d{1,9}$/.test(idRaw)) return fail(400, { error: 'Invalid recipe id', code: 'bad_request' });
   const id = Number(idRaw);
-  const key = `spoon:recipe:v1:${id}`;
-
-  const hit = await deps.cache.get(key);
-  if (hit) {
-    return json({ ...JSON.parse(hit), cached: true, quota: await readQuota(deps.cache) } satisfies RecipeDetail);
-  }
-
-  if (!env.SPOONACULAR_API_KEY) return fail(503, { error: 'SPOONACULAR_API_KEY is not set', code: 'not_configured' });
-  const apiKey = env.SPOONACULAR_API_KEY;
-
-  try {
-    const result = await dedupe(key, async () => {
-      const r = await getRecipe(id, apiKey, deps.fetch);
-      await deps.cache.set(key, 'spoonacular', JSON.stringify(r.recipe), SPOON_TTL_SECONDS);
-      await saveQuota(deps.cache, r.quota);
-      return { ...r.recipe, quota: r.quota };
-    });
-    return json({ ...result, cached: false } satisfies RecipeDetail);
-  } catch (e) {
-    if (e instanceof SpoonacularError) await saveQuota(deps.cache, e.quota);
-    return spoonFailure(e);
-  }
+  return fromSpoonacular<Omit<RecipeDetail, 'quota'>>(`spoon:recipe:v1:${id}`, env, deps, async (apiKey) => {
+    const r = await getRecipe(id, apiKey, deps.fetch);
+    return { value: r.recipe, quota: r.quota };
+  });
 }
 
 export async function handleApi(request: Request, env: Env, ctx?: unknown, deps?: Deps): Promise<Response> {

@@ -3,7 +3,8 @@ import type { Quota } from '../../shared/types';
 import { BookIcon, ClockIcon, FridgeIcon, GlobeIcon, LeafIcon, SearchIcon, XIcon } from '../icons';
 import { Logo } from '../Logo';
 import { href } from '../router';
-import { CUISINES, loadState, saveState, summary, toQuery, type Mode, type SearchState } from '../search';
+import { CUISINES, MAX_INGREDIENTS, isValidIngredient, titleCase, type Cuisine } from '../../shared/search';
+import { loadState, saveState, summary, toQuery, type Mode, type SearchState } from '../search';
 
 const PROTEIN_OPTIONS = [15, 20, 25, 30, 35];
 const CALORIE_OPTIONS = [400, 500, 600, 700, 800];
@@ -20,7 +21,7 @@ export function Home({ quota, children }: Props) {
   const update = (patch: Partial<SearchState>) => setS((prev) => ({ ...prev, ...patch }));
   const toggleMode = (m: Mode) =>
     update({ modes: s.modes.includes(m) ? s.modes.filter((x) => x !== m) : [...s.modes, m] });
-  const toggleCuisine = (c: string) =>
+  const toggleCuisine = (c: Cuisine) =>
     update({ cuisines: s.cuisines.includes(c) ? s.cuisines.filter((x) => x !== c) : [...s.cuisines, c] });
 
   const addIngredient = (e?: FormEvent) => {
@@ -28,8 +29,8 @@ export function Home({ quota, children }: Props) {
     const items = ingredientDraft
       .split(',')
       .map((i) => i.trim().toLowerCase())
-      .filter((i) => i && /^[\p{L}][\p{L} '\-]*$/u.test(i) && i.length <= 40);
-    if (items.length) update({ ingredients: [...new Set([...s.ingredients, ...items])].slice(0, 10) });
+      .filter(isValidIngredient);
+    if (items.length) update({ ingredients: [...new Set([...s.ingredients, ...items])].slice(0, MAX_INGREDIENTS) });
     setIngredientDraft('');
   };
 
@@ -70,7 +71,7 @@ export function Home({ quota, children }: Props) {
 
         <div className="modes" role="group" aria-label="Kind of dinner">
           <ModeTile icon={<LeafIcon />} name="Healthy" hint={`Protein ≥ ${s.minProtein} g · ≤ ${s.maxCalories} kcal`} on={s.modes.includes('healthy')} onClick={() => toggleMode('healthy')} />
-          <ModeTile icon={<GlobeIcon />} name="Cuisine" hint={s.cuisines.length ? s.cuisines.join(', ') : 'Indian, Thai, Mexican…'} on={s.modes.includes('cuisine')} onClick={() => toggleMode('cuisine')} />
+          <ModeTile icon={<GlobeIcon />} name="Cuisine" hint={s.cuisines.length ? s.cuisines.map(titleCase).join(', ') : 'Indian, Thai, Mexican…'} on={s.modes.includes('cuisine')} onClick={() => toggleMode('cuisine')} />
           <ModeTile icon={<ClockIcon />} name="Quick" hint={`Under ${s.maxTime} min`} on={s.modes.includes('quick')} onClick={() => toggleMode('quick')} />
           <ModeTile icon={<FridgeIcon />} name="Use my fridge" hint={s.ingredients.length ? s.ingredients.join(', ') : 'What you have on hand'} on={s.modes.includes('fridge')} onClick={() => toggleMode('fridge')} />
         </div>
@@ -89,7 +90,7 @@ export function Home({ quota, children }: Props) {
             <div className="chips">
               {CUISINES.map((c) => (
                 <button type="button" key={c} className="chip" aria-pressed={s.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>
-                  {c}
+                  {titleCase(c)}
                 </button>
               ))}
             </div>
@@ -193,7 +194,7 @@ function ChipRow(props: { label: string; options: number[]; value: number; unit:
   );
 }
 
-export function QuotaPill({ quota }: { quota: Quota | null }) {
+function QuotaPill({ quota }: { quota: Quota | null }) {
   if (!quota || quota.left === null) return null;
   const left = Math.max(0, Math.floor(quota.left));
   return (

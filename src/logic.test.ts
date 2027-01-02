@@ -5,12 +5,12 @@ import { DEFAULT_STATE, chipsFor, summary, toQuery, withoutFilter } from './sear
 
 describe('toQuery', () => {
   it('only includes settings for the modes that are on', () => {
-    const s = { ...DEFAULT_STATE, modes: ['quick' as const], cuisines: ['Thai'], ingredients: ['tofu'] };
+    const s = { ...DEFAULT_STATE, modes: ['quick' as const], cuisines: ['thai' as const], ingredients: ['tofu'] };
     expect(toQuery(s)).toBe('maxTime=30');
   });
 
   it('combines modes', () => {
-    const s = { ...DEFAULT_STATE, q: ' curry ', modes: ['healthy' as const, 'cuisine' as const], cuisines: ['Thai', 'Indian'] };
+    const s = { ...DEFAULT_STATE, q: ' curry ', modes: ['healthy' as const, 'cuisine' as const], cuisines: ['thai' as const, 'indian' as const] };
     expect(new URLSearchParams(toQuery(s)).get('cuisines')).toBe('thai,indian');
     expect(toQuery(s)).toContain('minProtein=25');
     expect(new URLSearchParams(toQuery(s)).get('q')).toBe('curry');

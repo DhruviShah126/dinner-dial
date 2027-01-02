@@ -21,7 +21,7 @@ export default function App() {
       })
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : String(e));
-        if (e instanceof ApiError && e.setup) setSetup(e.setup);
+        if (e instanceof ApiError && e.body.setup) setSetup(e.body.setup);
       });
   }, []);
 

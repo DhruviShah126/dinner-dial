@@ -1,6 +1,6 @@
 import type { Ingredient, Quota, RecipeCard, RecipeDetail } from '../shared/types';
 import type { SearchParams } from './params';
-import { firstNonVeg } from './veg';
+import { nonVegTerm } from './veg';
 
 const BASE = 'https://api.spoonacular.com';
 const RESULTS_PER_SEARCH = 10;
@@ -33,7 +33,7 @@ type RawSearchResult = {
   usedIngredients?: { name?: string }[];
   missedIngredients?: { name?: string }[];
 };
-type RawSearch = { results?: RawSearchResult[]; totalResults?: number };
+type RawSearch = { results?: RawSearchResult[] };
 type RawInfo = RawSearchResult & {
   servings?: number;
   creditsText?: string;
@@ -119,14 +119,13 @@ export async function searchRecipes(
   params: SearchParams,
   apiKey: string,
   fetchFn: Fetch = fetch,
-): Promise<{ results: RecipeCard[]; totalResults: number; hidden: number; quota: Quota | null }> {
+): Promise<{ results: RecipeCard[]; quota: Quota | null }> {
   const { data, quota } = await call<RawSearch>(fetchFn, '/recipes/complexSearch', searchQuery(params), apiKey);
-  const raw = data.results ?? [];
   const results: RecipeCard[] = [];
-  for (const r of raw) {
+  for (const r of data.results ?? []) {
     if (r.vegetarian === false) continue;
     const texts = [r.title ?? '', ...names(r.nutrition?.ingredients), ...names(r.usedIngredients), ...names(r.missedIngredients)];
-    if (firstNonVeg(texts)) continue;
+    if (nonVegTerm(texts.join('\n'))) continue;
     results.push({
       id: r.id,
       title: r.title ?? 'Untitled recipe',
@@ -142,7 +141,7 @@ export async function searchRecipes(
         : {}),
     });
   }
-  return { results, totalResults: data.totalResults ?? results.length, hidden: raw.length - results.length, quota };
+  return { results, quota };
 }
 
 // ---- Recipe detail ----
@@ -151,7 +150,7 @@ export async function getRecipe(
   id: number,
   apiKey: string,
   fetchFn: Fetch = fetch,
-): Promise<{ recipe: Omit<RecipeDetail, 'cached' | 'quota'>; quota: Quota | null }> {
+): Promise<{ recipe: Omit<RecipeDetail, 'quota'>; quota: Quota | null }> {
   const { data: r, quota } = await call<RawInfo>(
     fetchFn,
     `/recipes/${id}/information`,
@@ -173,7 +172,7 @@ export async function getRecipe(
       .map((s) => s.trim())
       .filter(Boolean);
   }
-  const nonVeg = r.vegetarian === false ? 'not marked vegetarian' : firstNonVeg([r.title ?? '', ...ingredients.map((i) => i.original)]);
+  const nonVeg = r.vegetarian === false ? 'not marked vegetarian' : nonVegTerm([r.title ?? '', ...ingredients.map((i) => i.original)].join('\n'));
   return {
     recipe: {
       id: r.id,

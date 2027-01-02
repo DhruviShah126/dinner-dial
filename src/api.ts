@@ -16,9 +16,6 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
-  get setup() {
-    return this.body.setup;
-  }
 }
 
 // Spoonacular's terms allow keeping its data for at most an hour, so the

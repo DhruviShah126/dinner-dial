@@ -1,28 +1,15 @@
 // What the Home screen collects, and how it becomes a search query.
 
-export type Mode = 'healthy' | 'cuisine' | 'quick' | 'fridge';
+import { titleCase, type Cuisine } from '../shared/search';
 
-export const CUISINES = [
-  'Indian',
-  'Thai',
-  'Mexican',
-  'Italian',
-  'Chinese',
-  'Japanese',
-  'Korean',
-  'Mediterranean',
-  'Middle Eastern',
-  'Greek',
-  'French',
-  'American',
-] as const;
+export type Mode = 'healthy' | 'cuisine' | 'quick' | 'fridge';
 
 export type SearchState = {
   q: string;
   modes: Mode[];
   minProtein: number;
   maxCalories: number;
-  cuisines: string[];
+  cuisines: Cuisine[];
   maxTime: number;
   ingredients: string[];
 };
@@ -66,7 +53,7 @@ export function toQuery(s: SearchState): string {
     p.set('minProtein', String(s.minProtein));
     p.set('maxCalories', String(s.maxCalories));
   }
-  if (s.modes.includes('cuisine') && s.cuisines.length) p.set('cuisines', s.cuisines.map((c) => c.toLowerCase()).join(','));
+  if (s.modes.includes('cuisine') && s.cuisines.length) p.set('cuisines', s.cuisines.join(','));
   if (s.modes.includes('quick')) p.set('maxTime', String(s.maxTime));
   if (s.modes.includes('fridge') && s.ingredients.length) p.set('ingredients', s.ingredients.join(','));
   return p.toString();
@@ -86,13 +73,7 @@ export function chipsFor(query: string): FilterChip[] {
   if (kcal) chips.push({ key: 'maxCalories', label: `≤ ${kcal} kcal` });
   const cuisines = p.get('cuisines');
   if (cuisines) {
-    chips.push({
-      key: 'cuisines',
-      label: cuisines
-        .split(',')
-        .map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase()))
-        .join(', '),
-    });
+    chips.push({ key: 'cuisines', label: cuisines.split(',').map(titleCase).join(', ') });
   }
   const time = p.get('maxTime');
   if (time) chips.push({ key: 'maxTime', label: `Under ${time} min` });

@@ -104,6 +104,8 @@ describe('nonVegTerm', () => {
   it.each([
     ['vegetable broth', undefined],
     ['chickpea curry', undefined],
+    ['hamburger buns and graham crackers', undefined],
+    ['meatless shamrock salad with agar', undefined],
     ['cauliflower steak', undefined],
     ['mince the garlic', undefined],
     ['vegan worcestershire sauce', undefined],
@@ -120,14 +122,12 @@ describe('nonVegTerm', () => {
 
 describe('/api/search', () => {
   it('returns slim vegetarian cards, hides non-veg results, and records the quota', async () => {
-    const d = deps(async () => spoonResponse({ results: [veggie, sneakyFish, markedMeat], totalResults: 3 }));
+    const d = deps(async () => spoonResponse({ results: [veggie, sneakyFish, markedMeat] }));
     const res = await handleApi(get('/api/search?q=noodles'), env(), undefined, d);
     const data = await body(res);
     expect(res.status).toBe(200);
     expect(data.results).toHaveLength(1);
     expect(data.results[0]).toMatchObject({ id: 1, minutes: 20, protein: 29, calories: 580, cuisines: ['Thai'] });
-    expect(data.hidden).toBe(2);
-    expect(data.cached).toBe(false);
     expect(data.quota).toMatchObject({ left: 42.5, used: 7.5 });
 
     const quotaRes = await handleApi(get('/api/quota'), env(), undefined, d);
@@ -135,7 +135,7 @@ describe('/api/search', () => {
   });
 
   it('sends the key as a header, not in the URL', async () => {
-    const d = deps(async () => spoonResponse({ results: [], totalResults: 0 }));
+    const d = deps(async () => spoonResponse({ results: [] }));
     await handleApi(get('/api/search?q=dal'), env(), undefined, d);
     const [url, init] = d.fetchMock.mock.calls[0];
     expect(url).not.toContain('test-key');
@@ -143,10 +143,10 @@ describe('/api/search', () => {
   });
 
   it('serves a repeat search from the cache without calling Spoonacular', async () => {
-    const d = deps(async () => spoonResponse({ results: [veggie], totalResults: 1 }));
+    const d = deps(async () => spoonResponse({ results: [veggie] }));
     await handleApi(get('/api/search?cuisines=thai&maxTime=30'), env(), undefined, d);
     const res = await handleApi(get('/api/search?maxTime=30&cuisines=Thai'), env(), undefined, d);
-    expect((await body(res)).cached).toBe(true);
+    expect((await body(res)).results).toHaveLength(1);
     expect(d.fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -155,7 +155,7 @@ describe('/api/search', () => {
     const gate = new Promise<void>((r) => (release = r));
     const d = deps(async () => {
       await gate;
-      return spoonResponse({ results: [veggie], totalResults: 1 });
+      return spoonResponse({ results: [veggie] });
     });
     const a = handleApi(get('/api/search?q=same'), env(), undefined, d);
     const b = handleApi(get('/api/search?q=same'), env(), undefined, d);
@@ -192,7 +192,7 @@ describe('/api/search', () => {
 
   it('does not cache failures', async () => {
     let calls = 0;
-    const d = deps(async () => (++calls === 1 ? spoonResponse({}, 500) : spoonResponse({ results: [veggie], totalResults: 1 })));
+    const d = deps(async () => (++calls === 1 ? spoonResponse({}, 500) : spoonResponse({ results: [veggie] })));
     expect((await handleApi(get('/api/search?q=retry'), env(), undefined, d)).status).toBe(502);
     expect((await handleApi(get('/api/search?q=retry'), env(), undefined, d)).status).toBe(200);
   });
@@ -217,7 +217,7 @@ describe('/api/recipes/:id', () => {
     expect(data).toMatchObject({ id: 1, servings: 2, protein: 29, steps: ['Press the tofu.', 'Whisk the sauce.'], nonVegTerm: null });
     expect(data.ingredients[0]).toEqual({ name: 'tofu', amount: 400, unit: 'g', original: '400 g extra-firm tofu' });
     const again = await handleApi(get('/api/recipes/1'), env(), undefined, d);
-    expect((await body(again)).cached).toBe(true);
+    expect((await body(again)).title).toBe(data.title);
     expect(d.fetchMock).toHaveBeenCalledTimes(1);
   });
 

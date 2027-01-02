@@ -5,22 +5,7 @@
  * ("Thai, 30 min" and "30 min, thai") share one cached answer.
  */
 
-export const CUISINES = [
-  'indian',
-  'thai',
-  'mexican',
-  'italian',
-  'chinese',
-  'japanese',
-  'korean',
-  'mediterranean',
-  'middle eastern',
-  'greek',
-  'french',
-  'american',
-] as const;
-
-export type Cuisine = (typeof CUISINES)[number];
+import { CUISINES, MAX_INGREDIENTS, isValidIngredient, type Cuisine } from '../shared/search';
 
 export type SearchParams = {
   q?: string;
@@ -34,10 +19,6 @@ export type SearchParams = {
 export type ParseResult = { ok: true; params: SearchParams } | { ok: false; error: string };
 
 const MAX_QUERY = 80;
-const MAX_INGREDIENTS = 10;
-const MAX_INGREDIENT_LEN = 40;
-// Letters (any language), spaces, hyphens and apostrophes only.
-const WORDS = /^[\p{L}][\p{L} '\-]*$/u;
 
 function intInRange(raw: string | null, min: number, max: number): number | undefined | null {
   if (raw === null || raw === '') return undefined;
@@ -87,7 +68,7 @@ export function parseSearchParams(url: URL): ParseResult {
       ),
     ];
     if (list.length > MAX_INGREDIENTS) return { ok: false, error: `At most ${MAX_INGREDIENTS} ingredients` };
-    if (list.some((i) => i.length > MAX_INGREDIENT_LEN || !WORDS.test(i))) {
+    if (!list.every(isValidIngredient)) {
       return { ok: false, error: 'Ingredients may only contain letters, spaces and hyphens' };
     }
     params.ingredients = list.sort();
