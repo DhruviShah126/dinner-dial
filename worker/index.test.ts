@@ -32,9 +32,16 @@ describe('API', () => {
   });
 
   it('reports database health', async () => {
-    expect(await (await handleApi(get('/api/health'), devEnv(okDb))).json()).toEqual({ ok: true, db: 'ok' });
-    expect(await (await handleApi(get('/api/health'), devEnv(brokenDb))).json()).toEqual({ ok: true, db: 'error' });
-    expect(await (await handleApi(get('/api/health'), devEnv())).json()).toEqual({ ok: true, db: 'unconfigured' });
+    expect(await (await handleApi(get('/api/health'), devEnv(okDb))).json()).toMatchObject({ ok: true, db: 'ok' });
+    expect(await (await handleApi(get('/api/health'), devEnv(brokenDb))).json()).toMatchObject({ ok: true, db: 'error' });
+    expect(await (await handleApi(get('/api/health'), devEnv())).json()).toMatchObject({ ok: true, db: 'unconfigured' });
+  });
+
+  it('reports which keys are set without revealing them', async () => {
+    const env = { ...devEnv(okDb), SPOONACULAR_API_KEY: 'secret-value' };
+    const text = await (await handleApi(get('/api/health'), env)).text();
+    expect(JSON.parse(text).keys).toEqual({ spoonacular: true, gemini: false, usda: false });
+    expect(text).not.toContain('secret-value');
   });
 
   it('returns 404 for unknown API routes', async () => {
