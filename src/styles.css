@@ -190,6 +190,8 @@ h2 { margin: 0 0 8px; font-family: var(--font-head); font-size: 15px; }
   cursor: pointer;
 }
 .btn-primary:disabled { opacity: 0.55; cursor: default; }
+.find { display: flex; flex-direction: column; gap: 6px; }
+.find-hint { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 .btn-secondary {
   min-height: 44px;
   padding: 0 14px;

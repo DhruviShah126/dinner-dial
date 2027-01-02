@@ -152,9 +152,14 @@ export function Home({ quota, children }: Props) {
           </span>
         </div>
 
-        <button type="submit" className="btn-primary" disabled={!query}>
-          {query ? `Find dinners · ${label}` : 'Pick a kind of dinner or search'}
-        </button>
+        <div className="find">
+          <button type="submit" className="btn-primary" disabled={!query} aria-describedby="find-hint">
+            Dial it in
+          </button>
+          <p id="find-hint" className="find-hint">
+            {query ? label : 'Pick a mode or search'}
+          </p>
+        </div>
       </form>
 
       {children}
